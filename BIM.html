@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام محاسبة المرتجعات المتقدم</title>
+    <style>
+        :root {
+            --primary-color: #000000;
+            --secondary-color: #ffffff;
+            --accent-color: #ff5722;
+            --light-gray: #222222;
+            --dark-gray: #111111;
+            --sidebar-width: 250px;
+            --report-color: #4CAF50;
+            --search-color: #f44336;
+            --error-color: #f44336;
+            --success-color: #4CAF50;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--dark-gray);
+            color: var(--secondary-color);
+            min-height: 100vh;
+            transition: all 0.3s ease;
+        }
+        
+        /* واجهة تسجيل الدخول */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #1a1a1a, #111);
+        }
+        
+        .login-box {
+            background-color: var(--primary-color);
+            padding: 2.5rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid #333;
+            width: 400px;
+            max-width: 90%;
+            text-align: center;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .login-box h2 {
+            color: var(--accent-color);
+            margin-bottom: 1.5rem;
+            font-size: 1.8rem;
+            position: relative;
+            padding-bottom: 0.5rem;
+        }
+        
+        .login-box h2::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 25%;
+            width: 50%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--accent-color), transparent);
+        }
+        
+        .login-form .form-group {
+            margin-bottom: 1.25rem;
+            text-align: right;
+        }
+        
+        .login-form label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+            color: var(--secondary-color);
+        }
+        
+        .login-form input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #444;
+            border-radius: 6px;
+            background-color: var(--light-gray);
+            color: var(--secondary-color);
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        
+        .login-form input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(255, 87, 34, 0.2);
+        }
+        
+        .login-btn {
+            background: linear-gradient(135deg, var(--accent-color), #e64a19);
+            color: white;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 1.25rem;
+            font-weight: bold;
+            width: 100%;
+            transition: all 0.3s;
+        }
+        
+        .login-btn:hover {
+            background: linear-gradient(135deg, #e64a19, var(--accent-color));
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 87, 34, 0.4);
+        }
+        
+        .error-message {
+            color: var(--error-color);
+            margin-top: 0.75rem;
+            display: none;
+            font-size: 0.9rem;
+            animation: shake 0.5s;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        
+        /* لوحة التحكم الجانبية */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: #111;
+            padding: 1.25rem;
+            position: fixed;
+            height: 100vh;
+            border-left: 1px solid #333;
+            transition: all 0.3s;
+            z-index: 100;
+        }
+        
+        .sidebar-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #333;
+        }
+        
+        .sidebar-header h2 {
+            color: var(--accent-color);
+            margin-bottom: 0.5rem;
+            font-size: 1.5rem;
+        }
+        
+        .sidebar-header p {
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+        
+        .sidebar-menu {
+            list-style: none;
+            margin-top: 1.5rem;
+        }
+        
+        .sidebar-menu li {
+            margin-bottom: 0.75rem;
+        }
+        
+        .sidebar-menu a {
+            color: var(--secondary-color);
+            text-decoration: none;
+            display: block;
+            padding: 0.75rem;
+            border-radius: 5px;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+        }
+        
+        .sidebar-menu a:hover, .sidebar-menu a.active {
+            background-color: var(--accent-color);
+            color: white;
+        }
+        
+        .sidebar-menu i {
+            margin-left: 0.5rem;
+            width: 1.25rem;
+            text-align: center;
+        }
+        
+        /* المحتوى الرئيسي */
+        .main-content {
+            flex: 1;
+            margin-right: var(--sidebar-width);
+            padding: 1.5rem;
+            transition: all 0.3s;
+        }
+        
+        .container {
+            background-color: var(--primary-color);
+            padding: 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            border: 1px solid #333;
+            margin-bottom: 4rem;
+        }
+        
+        h1 {
+            color: var(--secondary-color);
+            text-align: center;
+            margin-bottom: 1.5rem;
+            font-size: 2rem;
+            position: relative;
+            padding-bottom: 0.75rem;
+        }
+        
+        h1::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 25%;
+            width: 50%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--accent-color), transparent);
+        }
+        
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+            color: var(--secondary-color);
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #444;
+            border-radius: 6px;
+            background-color: var(--light-gray);
+            color: var(--secondary-color);
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(255, 87, 34, 0.2);
+        }
+        
+        button {
+            background: linear-gradient(135deg, var(--accent-color), #e64a19);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 0.75rem;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: linear-gradient(135deg, #e64a19, var(--accent-color));
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 87, 34, 0.4);
+        }
+        
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .btn-block {
+            display: block;
+            width: 100%;
+        }
+        
+        .btn-print {
+            background: linear-gradient(135deg, #2196F3, #0d8aee);
+            margin-bottom: 0.75rem;
+        }
+        
+        .btn-print:hover {
+            background: linear-gradient(135deg, #0d8aee, #2196F3);
+        }
+        
+        .btn-report {
+            background: linear-gradient(135deg, var(--report-color), #388E3C);
+            margin-bottom: 0.75rem;
+        }
+        
+        .btn-report:hover {
+            background: linear-gradient(135deg, #388E3C, var(--report-color));
+        }
+        
+        .btn-search {
+            background: linear-gradient(135deg, var(--search-color), #d32f2f);
+        }
+        
+        .btn-search:hover {
+            background: linear-gradient(135deg, #d32f2f, var(--search-color));
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1.5rem;
+            background-color: var(--light-gray);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        th, td {
+            border: 1px solid #444;
+            padding: 0.75rem;
+            text-align: center;
+        }
+        
+        th {
+            background-color: var(--primary-color);
+            color: var(--secondary-color);
+            font-weight: bold;
+        }
+        
+        tr:nth-child(even) {
+            background-color: #1a1a1a;
+        }
+        
+        tr:hover {
+            background-color: #333;
+        }
+        
+        .stats-container {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .stat-box {
+            background-color: var(--light-gray);
+            padding: 1rem;
+            border-radius: 8px;
+            flex: 1;
+            min-width: 150px;
+            border-left: 4px solid var(--accent-color);
+        }
+        
+        .stat-box.report {
+            border-left: 4px solid var(--report-color);
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            margin: 0.5rem 0;
+        }
+        
+        .stat-value.report {
+            color: var(--report-color);
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+        
+        /* أقسام مختلفة */
+        .section {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        /* طباعة */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .print-section, .print-section * {
+                visibility: visible;
+            }
+            .print-section {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+            .no-print {
+                display: none;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+            th, td {
+                border: 1px solid #000;
+                padding: 0.5rem;
+            }
+        }
+        
+        /* تأثيرات إضافية */
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 87, 34, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 87, 34, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 87, 34, 0); }
+        }
+        
+        .pulse-report {
+            animation: pulse-report 2s infinite;
+        }
+        
+        @keyframes pulse-report {
+            0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+        }
+        
+        /* تعديلات للجوال */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 0;
+                overflow: hidden;
+                padding: 0;
+                transform: translateX(100%);
+            }
+            
+            .sidebar.active {
+                width: 70%;
+                padding: 1.25rem;
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-right: 0;
+                padding: 1rem;
+            }
+            
+            .menu-toggle {
+                display: block;
+                position: fixed;
+                top: 1rem;
+                right: 1rem;
+                z-index: 999;
+                background: var(--accent-color);
+                color: white;
+                border: none;
+                padding: 0.5rem;
+                border-radius: 5px;
+                cursor: pointer;
+                font-size: 1.2rem;
+                width: 2.5rem;
+                height: 2.5rem;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            
+            .stats-container {
+                flex-direction: column;
+                gap: 0.75rem;
+            }
+            
+            .stat-box {
+                margin: 0;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+        }
+        
+        /* إخفاء زر القائمة على الشاشات الكبيرة */
+        .menu-toggle {
+            display: none;
+        }
+        
+        /* نمط البحث في التقارير */
+        .search-form {
+            background-color: var(--light-gray);
+            padding: 1.25rem;
+            border-radius: 8px;
+            margin-bottom: 1.25rem;
+        }
+        
+        .search-row {
+            display: flex;
+            flex-wrap: wrap;
+            margin: 0 -0.5rem;
+        }
+        
+        .search-col {
+            flex: 1;
+            min-width: 200px;
+            padding: 0 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        .searching {
+            background: linear-gradient(135deg, #d32f2f, var(--search-color)) !important;
+        }
+        
+        /* زر إعادة التعيين مخفي افتراضياً */
+        .reset-search {
+            display: none;
+            background: #666;
+            margin-top: 0.5rem;
+        }
+        
+        /* شريط تسجيل الخروج */
+        .logout-bar {
+            position: fixed;
+            bottom: 0;
+            right: var(--sidebar-width);
+            left: 0;
+            background-color: #111;
+            padding: 0.75rem 1.25rem;
+            text-align: left;
+            border-top: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+            z-index: 90;
+        }
+        
+        .logout-btn {
+            background: var(--error-color);
+            color: white;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        
+        .logout-btn:hover {
+            background: #d32f2f;
+        }
+        
+        .user-info {
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+        
+        .user-info i {
+            margin-left: 0.5rem;
+        }
+        
+        @media (max-width: 768px) {
+            .logout-bar {
+                right: 0;
+            }
+        }
+        
+        /* رسائل التنبيه */
+        .alert {
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        .alert-success {
+            background-color: rgba(76, 175, 80, 0.2);
+            border-left: 4px solid var(--report-color);
+            color: #a5d6a7;
+        }
+        
+        .alert-error {
+            background-color: rgba(244, 67, 54, 0.2);
+            border-left: 4px solid var(--error-color);
+            color: #ef9a9a;
+        }
+        
+        .alert i {
+            margin-left: 0.5rem;
+        }
+        
+        /* تحسينات للجدول */
+        .table-responsive {
+            overflow-x: auto;
+        }
+        
+        /* تحسينات عامة */
+        .text-center {
+            text-align: center;
+        }
+        
+        .mb-3 {
+            margin-bottom: 1rem;
+        }
+        
+        .mt-3 {
+            margin-top: 1rem;
+        }
+        
+        /* تحسينات للأيقونات */
+        .fas, .far {
+            width: 1.25rem;
+            text-align: center;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <!-- واجهة تسجيل الدخول -->
+    <div id="loginPage" class="login-container">
+        <div class="login-box">
+            <h2>تسجيل الدخول</h2>
+            <form class="login-form" id="loginForm">
+                <div class="form-group">
+                    <label for="username">اسم المستخدم:</label>
+                    <input type="text" id="username" required placeholder="أدخل اسم المستخدم" autocomplete="username">
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">كلمة المرور:</label>
+                    <input type="password" id="password" required placeholder="أدخل كلمة المرور" autocomplete="current-password">
+                </div>
+                
+                <div class="error-message" id="loginError">
+                    <i class="fas fa-exclamation-circle"></i> اسم المستخدم أو كلمة المرور غير صحيحة
+                </div>
+                
+                <button type="submit" class="login-btn">
+                    <i class="fas fa-sign-in-alt"></i> تسجيل الدخول
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- لوحة التحكم الجانبية -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2>نظام المرتجعات</h2>
+            <p>الإصدار 2.6</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="#" class="active" onclick="showSection('home')"><i class="fas fa-home"></i>الرئيسية</a></li>
+            <li><a href="#" onclick="showSection('addReturn')"><i class="fas fa-plus-circle"></i>إضافة مرتجع</a></li>
+            <li><a href="#" onclick="showSection('viewReturns')"><i class="fas fa-list"></i>عرض المرتجعات</a></li>
+            <li><a href="#" onclick="showSection('reports')"><i class="fas fa-chart-bar"></i>التقارير</a></li>
+            <li><a href="#" onclick="showSection('settings')"><i class="fas fa-cog"></i>الإعدادات</a></li>
+            <li><a href="#" onclick="printReturns()"><i class="fas fa-print"></i>طباعة المرتجعات</a></li>
+            <li><a href="#" onclick="exportToExcel()"><i class="fas fa-file-excel"></i>تصدير لإكسل</a></li>
+            <li><a href="#" onclick="backupData()"><i class="fas fa-database"></i>نسخ احتياطي</a></li>
+        </ul>
+    </div>
+
+    <!-- زر القائمة للجوال -->
+    <button class="menu-toggle" id="menuToggle">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <!-- المحتوى الرئيسي -->
+    <div id="mainApp" style="display: none;">
+        <div class="main-content">
+            <div class="container">
+                <!-- قسم الرئيسية -->
+                <div id="home" class="section active">
+                    <h1>نظام محاسبة المرتجعات</h1>
+                    
+                    <div id="homeAlerts"></div>
+                    
+                    <div class="stats-container">
+                        <div class="stat-box">
+                            <div class="stat-label">إجمالي المرتجعات</div>
+                            <div class="stat-value" id="totalReturns">0</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">مرتجعات اليوم</div>
+                            <div class="stat-value" id="todayReturns">0</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">أكثر سبب</div>
+                            <div class="stat-value" id="topReason">-</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">إجمالي الكمية</div>
+                            <div class="stat-value" id="totalQuantity">0</div>
+                        </div>
+                        <div class="stat-box report">
+                            <div class="stat-label">إجمالي المرتجعات (الأرشيف)</div>
+                            <div class="stat-value report" id="totalArchivedReturns">0</div>
+                        </div>
+                    </div>
+                    
+                    <button onclick="showSection('addReturn')" class="btn-block pulse">
+                        <i class="fas fa-plus-circle"></i> إضافة مرتجع جديد
+                    </button>
+                    
+                    <button onclick="showSection('reports')" class="btn-block pulse-report btn-report">
+                        <i class="fas fa-chart-bar"></i> الانتقال إلى التقارير
+                    </button>
+                </div>
+                
+                <!-- قسم إضافة مرتجع -->
+                <div id="addReturn" class="section">
+                    <h1><i class="fas fa-plus-circle"></i> إضافة مرتجع جديد</h1>
+                    
+                    <div id="addReturnAlerts"></div>
+                    
+                    <form id="returnForm">
+                        <div class="form-group">
+                            <label for="customerName">اسم العميل:</label>
+                            <input type="text" id="customerName" required placeholder="أدخل اسم العميل">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="quantity">الكمية:</label>
+                            <input type="number" id="quantity" min="1" required placeholder="عدد الوحدات المرتجعة">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="reason">سبب المرتجعات:</label>
+                            <select id="reason" required>
+                                <option value="">اختر السبب...</option>
+                                <option value="تالف">تالف</option>
+                                <option value="غير مطابق للمواصفات">غير مطابق للمواصفات</option>
+                                <option value="خطأ في الشحن">خطأ في الشحن</option>
+                                <option value="غير مرغوب فيه">غير مرغوب فيه</option>
+                                <option value="آخر">آخر</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group" id="otherReasonContainer" style="display:none;">
+                            <label for="otherReason">سبب آخر (يرجى التحديد):</label>
+                            <input type="text" id="otherReason" placeholder="حدد السبب">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="notes">ملاحظات:</label>
+                            <textarea id="notes" rows="3" placeholder="أي ملاحظات إضافية"></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="returnDate">تاريخ المرتجعات:</label>
+                            <input type="date" id="returnDate" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="returnTime">وقت المرتجعات:</label>
+                            <input type="time" id="returnTime" required>
+                        </div>
+                        
+                        <button type="submit" class="pulse btn-block">
+                            <i class="fas fa-save"></i> حفظ المرتجعات
+                        </button>
+                        
+                        <button type="button" onclick="showSection('home')" class="btn-block">
+                            <i class="fas fa-arrow-right"></i> العودة للرئيسية
+                        </button>
+                    </form>
+                </div>
+                
+                <!-- قسم عرض المرتجعات -->
+                <div id="viewReturns" class="section">
+                    <h1><i class="fas fa-list"></i> سجل المرتجعات الحالية</h1>
+                    
+                    <div id="viewReturnsAlerts"></div>
+                    
+                    <button onclick="printReturns()" class="btn-print btn-block no-print">
+                        <i class="fas fa-print"></i> طباعة سجل المرتجعات
+                    </button>
+                    
+                    <button onclick="showSection('home')" class="btn-block no-print">
+                        <i class="fas fa-arrow-right"></i> العودة للرئيسية
+                    </button>
+                    
+                    <div class="table-responsive">
+                        <div class="print-section">
+                            <table id="returnsTable">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>اسم العميل</th>
+                                        <th>الكمية</th>
+                                        <th>سبب المرتجعات</th>
+                                        <th>التاريخ</th>
+                                        <th>الوقت</th>
+                                        <th class="no-print">إجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- البيانات ستضاف هنا عبر الجافاسكريبت -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- قسم التقارير -->
+                <div id="reports" class="section">
+                    <h1><i class="fas fa-chart-bar"></i> الأرشيف الكامل للمرتجعات</h1>
+                    
+                    <div id="reportsAlerts"></div>
+                    
+                    <div class="search-form">
+                        <h3><i class="fas fa-search"></i> بحث في الأرشيف</h3>
+                        <form id="searchForm">
+                            <div class="search-row">
+                                <div class="search-col">
+                                    <label for="searchCustomer">اسم العميل:</label>
+                                    <input type="text" id="searchCustomer" placeholder="بحث باسم العميل">
+                                </div>
+                                <div class="search-col">
+                                    <label for="fromDate">من تاريخ:</label>
+                                    <input type="date" id="fromDate">
+                                </div>
+                                <div class="search-col">
+                                    <label for="toDate">إلى تاريخ:</label>
+                                    <input type="date" id="toDate">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-block btn-search" id="searchButton">
+                                <i class="fas fa-search"></i> بحث
+                            </button>
+                            <button type="button" onclick="resetSearch()" class="btn-block reset-search no-print" id="resetButton">
+                                <i class="fas fa-undo"></i> عرض الكل
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <button onclick="printArchivedReturns()" class="btn-print btn-block no-print">
+                        <i class="fas fa-print"></i> طباعة الأرشيف
+                    </button>
+                    
+                    <button onclick="exportArchivedToExcel()" class="btn-report btn-block no-print">
+                        <i class="fas fa-file-excel"></i> تصدير الأرشيف لإكسل
+                    </button>
+                    
+                    <button onclick="showSection('home')" class="btn-block no-print">
+                        <i class="fas fa-arrow-right"></i> العودة للرئيسية
+                    </button>
+                    
+                    <div class="table-responsive">
+                        <div class="print-section">
+                            <table id="archivedReturnsTable">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>اسم العميل</th>
+                                        <th>الكمية</th>
+                                        <th>سبب المرتجعات</th>
+                                        <th>التاريخ</th>
+                                        <th>الوقت</th>
+                                        <th>ملاحظات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- البيانات ستضاف هنا عبر الجافاسكريبت -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- قسم الإعدادات -->
+                <div id="settings" class="section">
+                    <h1><i class="fas fa-cog"></i> إعدادات النظام</h1>
+                    
+                    <div id="settingsAlerts"></div>
+                    
+                    <div class="form-group">
+                        <label>نسخ احتياطي للبيانات:</label>
+                        <button onclick="backupData()" class="btn-block">
+                            <i class="fas fa-database"></i> إنشاء نسخة احتياطية
+                        </button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>استعادة البيانات:</label>
+                        <input type="file" id="restoreFile" accept=".json" style="margin-bottom: 0.75rem;">
+                        <button onclick="restoreData()" class="btn-block">
+                            <i class="fas fa-undo"></i> استعادة من نسخة احتياطية
+                        </button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>حذف جميع البيانات (الأرشيف + الحالية):</label>
+                        <button onclick="confirmDeleteAllData()" class="btn-block" style="background: var(--error-color);">
+                            <i class="fas fa-trash"></i> حذف جميع البيانات
+                        </button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>حذف سجل المرتجعات الحالية فقط:</label>
+                        <button onclick="confirmDeleteCurrentReturns()" class="btn-block" style="background: #FF9800;">
+                            <i class="fas fa-trash-alt"></i> حذف السجل الحالي فقط
+                        </button>
+                    </div>
+                    
+                    <button onclick="showSection('home')" class="btn-block">
+                        <i class="fas fa-arrow-right"></i> العودة للرئيسية
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- شريط تسجيل الخروج -->
+        <div class="logout-bar">
+            <div class="user-info">
+                <i class="fas fa-user"></i> مرحباً، <span id="loggedInUser">عمر</span>
+            </div>
+            <button class="logout-btn" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // بيانات تسجيل الدخول
+        const validCredentials = {
+            username: "عمر",
+            password: "12345"
+        };
+        
+        // متغير لتخزين بيانات المرتجعات الحالية
+        let returnsData = [];
+        
+        // متغير لتخزين جميع بيانات المرتجعات (للأرشيف)
+        let allReturnsData = [];
+        
+        // متغير لتتبع حالة البحث
+        let isSearching = false;
+        
+        // تحميل البيانات من localStorage عند بدء التشغيل
+        function loadData() {
+            try {
+                const savedData = localStorage.getItem('returnsData');
+                const savedAllData = localStorage.getItem('allReturnsData');
+                
+                if (savedData) {
+                    returnsData = JSON.parse(savedData);
+                }
+                
+                if (savedAllData) {
+                    allReturnsData = JSON.parse(savedAllData);
+                } else {
+                    // إذا لم يكن هناك بيانات مؤرشفة، نستخدم البيانات الحالية كبداية
+                    allReturnsData = [...returnsData];
+                    localStorage.setItem('allReturnsData', JSON.stringify(allReturnsData));
+                }
+                
+                updateReturnsTable();
+                updateArchivedReturnsTable();
+                updateStatistics();
+                
+                showAlert('success', 'تم تحميل البيانات بنجاح', 'homeAlerts');
+            } catch (error) {
+                showAlert('error', 'حدث خطأ أثناء تحميل البيانات: ' + error.message, 'homeAlerts');
+            }
+        }
+        
+        // حفظ البيانات إلى localStorage
+        function saveData() {
+            try {
+                localStorage.setItem('returnsData', JSON.stringify(returnsData));
+                localStorage.setItem('allReturnsData', JSON.stringify(allReturnsData));
+                return true;
+            } catch (error) {
+                showAlert('error', 'حدث خطأ أثناء حفظ البيانات: ' + error.message, 'homeAlerts');
+                return false;
+            }
+        }
+        
+        // تسجيل الدخول
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            
+            if (username === validCredentials.username && password === validCredentials.password) {
+                // تسجيل الدخول ناجح
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('mainApp').style.display = 'block';
+                document.getElementById('loggedInUser').textContent = username;
+                document.getElementById('loginError').style.display = 'none';
+                
+                // تحميل البيانات
+                loadData();
+                setCurrentDateTime();
+                
+                // إظهار رسالة ترحيب
+                showAlert('success', `مرحباً ${username}! تم تسجيل الدخول بنجاح`, 'homeAlerts');
+            } else {
+                // تسجيل الدخول فاشل
+                document.getElementById('loginError').style.display = 'block';
+                document.getElementById('password').value = '';
+                document.getElementById('password').focus();
+            }
+        });
+        
+        // تسجيل الخروج
+        function logout() {
+            if (confirm('هل أنت متأكد من تسجيل الخروج؟')) {
+                document.getElementById('loginPage').style.display = 'flex';
+                document.getElementById('mainApp').style.display = 'none';
+                document.getElementById('loginForm').reset();
+                document.getElementById('loginError').style.display = 'none';
+                
+                // إخفاء القائمة الجانبية على الجوال
+                document.getElementById('sidebar').classList.remove('active');
+            }
+        }
+        
+        // عرض رسالة تنبيه
+        function showAlert(type, message, containerId = null) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i> ${message}`;
+            
+            if (containerId) {
+                const container = document.getElementById(containerId);
+                if (container) {
+                    // إزالة الرسائل القديمة
+                    container.innerHTML = '';
+                    container.appendChild(alertDiv);
+                    
+                    // إزالة الرسالة بعد 5 ثواني
+                    setTimeout(() => {
+                        alertDiv.remove();
+                    }, 5000);
+                }
+            }
+            
+            return alertDiv;
+        }
+        
+        // نسخ احتياطي للبيانات
+        function backupData() {
+            try {
+                const data = {
+                    returnsData: returnsData,
+                    allReturnsData: allReturnsData,
+                    backupDate: new Date().toISOString(),
+                    backupVersion: '2.6'
+                };
+                
+                const dataStr = JSON.stringify(data, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `returns-backup-${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showAlert('success', 'تم إنشاء نسخة احتياطية بنجاح!', 'settingsAlerts');
+                return true;
+            } catch (error) {
+                showAlert('error', 'حدث خطأ أثناء إنشاء النسخة الاحتياطية: ' + error.message, 'settingsAlerts');
+                return false;
+            }
+        }
+        
+        // استعادة البيانات من نسخة احتياطية
+        function restoreData() {
+            const fileInput = document.getElementById('restoreFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showAlert('error', 'يرجى اختيار ملف النسخة الاحتياطية أولاً', 'settingsAlerts');
+                return;
+            }
+            
+            if (!confirm('هل أنت متأكد من استعادة البيانات؟ سيتم استبدال جميع البيانات الحالية.')) {
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (data.returnsData && data.allReturnsData) {
+                        returnsData = data.returnsData;
+                        allReturnsData = data.allReturnsData;
+                        
+                        if (saveData()) {
+                            updateReturnsTable();
+                            updateArchivedReturnsTable();
+                            updateStatistics();
+                            showAlert('success', 'تم استعادة البيانات بنجاح!', 'settingsAlerts');
+                        }
+                    } else {
+                        showAlert('error', 'ملف النسخة الاحتياطية غير صالح أو تالف', 'settingsAlerts');
+                    }
+                } catch (error) {
+                    showAlert('error', 'حدث خطأ أثناء قراءة ملف النسخة الاحتياطية: ' + error.message, 'settingsAlerts');
+                }
+            };
+            
+            reader.onerror = function() {
+                showAlert('error', 'حدث خطأ أثناء قراءة الملف', 'settingsAlerts');
+            };
+            
+            reader.readAsText(file);
+        }
+        
+        // حذف جميع البيانات (الأرشيف + الحالية)
+        function confirmDeleteAllData() {
+            if (confirm('هل أنت متأكد من حذف جميع البيانات؟ لا يمكن التراجع عن هذا الإجراء.')) {
+                if (confirm('تحذير: هذا سيمحو جميع البيانات بما في ذلك الأرشيف. هل ما زلت تريد المتابعة؟')) {
+                    returnsData = [];
+                    allReturnsData = [];
+                    
+                    if (saveData()) {
+                        updateReturnsTable();
+                        updateArchivedReturnsTable();
+                        updateStatistics();
+                        showAlert('success', 'تم حذف جميع البيانات بنجاح.', 'settingsAlerts');
+                    }
+                }
+            }
+        }
+        
+        // حذف سجل المرتجعات الحالية فقط
+        function confirmDeleteCurrentReturns() {
+            if (confirm('هل أنت متأكد من حذف سجل المرتجعات الحالية؟ البيانات ستظل محفوظة في الأرشيف.')) {
+                if (confirm('سيتم حذف جميع المرتجعات المعروضة حالياً. هل ما زلت تريد المتابعة؟')) {
+                    returnsData = [];
+                    
+                    if (saveData()) {
+                        updateReturnsTable();
+                        updateStatistics();
+                        showAlert('success', 'تم حذف سجل المرتجعات الحالية بنجاح.', 'settingsAlerts');
+                    }
+                }
+            }
+        }
+        
+        // تصدير البيانات إلى Excel
+        function exportToExcel() {
+            try {
+                if (returnsData.length === 0) {
+                    showAlert('error', 'لا توجد بيانات لتصديرها', 'viewReturnsAlerts');
+                    return;
+                }
+                
+                let csv = 'رقم,اسم العميل,الكمية,سبب المرتجعات,التاريخ,الوقت,ملاحظات\n';
+                
+                returnsData.forEach((item, index) => {
+                    csv += `${index + 1},"${item.customerName}",${item.quantity},"${item.reason}",${item.returnDate},${item.returnTime},"${item.notes || ''}"\n`;
+                });
+                
+                const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `returns-export-${new Date().toISOString().split('T')[0]}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showAlert('success', 'تم تصدير البيانات بنجاح', 'viewReturnsAlerts');
+            } catch (error) {
+                showAlert('error', 'حدث خطأ أثناء تصدير البيانات: ' + error.message, 'viewReturnsAlerts');
+            }
+        }
+        
+        // تصدير بيانات الأرشيف إلى Excel
+        function exportArchivedToExcel() {
+            try {
+                if (allReturnsData.length === 0) {
+                    showAlert('error', 'لا توجد بيانات في الأرشيف لتصديرها', 'reportsAlerts');
+                    return;
+                }
+                
+                let csv = 'رقم,اسم العميل,الكمية,سبب المرتجعات,التاريخ,الوقت,ملاحظات\n';
+                
+                allReturnsData.forEach((item, index) => {
+                    csv += `${index + 1},"${item.customerName}",${item.quantity},"${item.reason}",${item.returnDate},${item.returnTime},"${item.notes || ''}"\n`;
+                });
+                
+                const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `archived-returns-export-${new Date().toISOString().split('T')[0]}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showAlert('success', 'تم تصدير الأرشيف بنجاح', 'reportsAlerts');
+            } catch (error) {
+                showAlert('error', 'حدث خطأ أثناء تصدير الأرشيف: ' + error.message, 'reportsAlerts');
+            }
+        }
+        
+        // طباعة سجل المرتجعات الحالية
+        function printReturns() {
+            try {
+                if (returnsData.length === 0) {
+                    showAlert('error', 'لا توجد بيانات للطباعة', 'viewReturnsAlerts');
+                    return;
+                }
+                
+                const printWindow = window.open('', '_blank');
+                printWindow.document.write(`
+                    <html>
+                    <head>
+                        <title>سجل المرتجعات الحالية</title>
+                        <style>
+                            body { font-family: Arial; direction: rtl; }
+                            h1 { text-align: center; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                            th, td { border: 1px solid #000; padding: 8px; text-align: center; }
+                            th { background-color: #f2f2f2; }
+                            .print-header { text-align: center; margin-bottom: 20px; }
+                            .print-footer { text-align: left; margin-top: 20px; font-size: 0.8rem; color: #666; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="print-header">
+                            <h1>سجل المرتجعات الحالية</h1>
+                            <p>تاريخ الطباعة: ${new Date().toLocaleString()}</p>
+                        </div>
+                        <p>إجمالي المرتجعات: ${returnsData.length}</p>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>اسم العميل</th>
+                                    <th>الكمية</th>
+                                    <th>سبب المرتجعات</th>
+                                    <th>التاريخ</th>
+                                    <th>الوقت</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${returnsData.map((item, index) => `
+                                    <tr>
+                                        <td>${index + 1}</td>
+                                        <td>${item.customerName}</td>
+                                        <td>${item.quantity}</td>
+                                        <td>${item.reason}</td>
+                                        <td>${item.returnDate}</td>
+                                        <td>${item.returnTime}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                        <div class="print-footer">
+                            <p>نظام محاسبة المرتجعات - الإصدار 2.6</p>
+                        </div>
+                    </body>
+                    </html>
+                `);
+                printWindow.document.close();
+                printWindow.print();
+            } catch (error) {
+                showAlert('error', 'حدث خطأ أثناء الطباعة: ' + error.message, 'viewReturnsAlerts');
+            }
+        }
+        
+        // طباعة سجل الأرشيف
+        function printArchivedReturns() {
+            try {
+                if (allReturnsData.length === 0) {
+                    showAlert('error', 'لا توجد بيانات في الأرشيف للطباعة', 'reportsAlerts');
+                    return;
+                }
+                
+                const printWindow = window.open('', '_blank');
+                printWindow.document.write(`
+                    <html>
+                    <head>
+                        <title>أرشيف المرتجعات الكامل</title>
+                        <style>
+                            body { font-family: Arial; direction: rtl; }
+                            h1 { text-align: center; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                            th, td { border: 1px solid #000; padding: 8px; text-align: center; }
+                            th { background-color: #f2f2f2; }
+                            .print-header { text-align: center; margin-bottom: 20px; }
+                            .print-footer { text-align: left; margin-top: 20px; font-size: 0.8rem; color: #666; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="print-header">
+                            <h1>أرشيف المرتجعات الكامل</h1>
+                            <p>تاريخ الطباعة: ${new Date().toLocaleString()}</p>
+                        </div>
+                        <p>إجمالي المرتجعات: ${allReturnsData.length}</p>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>اسم العميل</th>
+                                    <th>الكمية</th>
+                                    <th>سبب المرتجعات</th>
+                                    <th>التاريخ</th>
+                                    <th>الوقت</th>
+                                    <th>ملاحظات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${allReturnsData.map((item, index) => `
+                                    <tr>
+                                        <td>${index + 1}</td>
+                                        <td>${item.customerName}</td>
+                                        <td>${item.quantity}</td>
+                                        <td>${item.reason}</td>
+                                        <td>${item.returnDate}</td>
+                                        <td>${item.returnTime}</td>
+                                        <td>${item.notes || ''}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                        <div class="print-footer">
+                            <p>نظام محاسبة المرتجعات - الإصدار 2.6</p>
+                        </div>
+                    </body>
+                    </html>
+                `);
+                printWindow.document.close();
+                printWindow.print();
+            } catch (error) {
+                showAlert('error', 'حدث خطأ أثناء طباعة الأرشيف: ' + error.message, 'reportsAlerts');
+            }
+        }
+        
+        // إدارة النموذج
+        document.getElementById('returnForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // جمع بيانات النموذج
+            const customerName = document.getElementById('customerName').value.trim();
+            const quantity = parseInt(document.getElementById('quantity').value);
+            let reason = document.getElementById('reason').value;
+            const returnDate = document.getElementById('returnDate').value;
+            const returnTime = document.getElementById('returnTime').value;
+            const notes = document.getElementById('notes').value.trim();
+            
+            // التحقق من صحة البيانات
+            if (!customerName) {
+                showAlert('error', 'يرجى إدخال اسم العميل', 'addReturnAlerts');
+                document.getElementById('customerName').focus();
+                return;
+            }
+            
+            if (isNaN(quantity) || quantity < 1) {
+                showAlert('error', 'يرجى إدخال كمية صحيحة', 'addReturnAlerts');
+                document.getElementById('quantity').focus();
+                return;
+            }
+            
+            if (!reason) {
+                showAlert('error', 'يرجى تحديد سبب المرتجع', 'addReturnAlerts');
+                document.getElementById('reason').focus();
+                return;
+            }
+            
+            // إذا كان السبب "آخر" نستخدم النص المدخل في حقل السبب الآخر
+            if (reason === 'آخر') {
+                reason = document.getElementById('otherReason').value.trim();
+                if (!reason) {
+                    showAlert('error', 'يرجى تحديد سبب المرتجع', 'addReturnAlerts');
+                    document.getElementById('otherReason').focus();
+                    return;
+                }
+            }
+            
+            if (!returnDate) {
+                showAlert('error', 'يرجى تحديد تاريخ المرتجع', 'addReturnAlerts');
+                document.getElementById('returnDate').focus();
+                return;
+            }
+            
+            if (!returnTime) {
+                showAlert('error', 'يرجى تحديد وقت المرتجع', 'addReturnAlerts');
+                document.getElementById('returnTime').focus();
+                return;
+            }
+            
+            // إنشاء كود فريد للمرتجع
+            const returnId = Date.now().toString(36) + Math.random().toString(36).substr(2);
+            
+            // إنشاء كائن المرتجع
+            const returnItem = {
+                id: returnId,
+                customerName,
+                quantity,
+                reason,
+                returnDate,
+                returnTime,
+                notes
+            };
+            
+            // حفظ البيانات في المصفوفة
+            returnsData.push(returnItem);
+            allReturnsData.push(returnItem);
+            
+            // تحديث واجهة المستخدم وحفظ البيانات
+            if (saveData()) {
+                updateReturnsTable();
+                updateStatistics();
+                
+                // إظهار تنبيه نجاح
+                showAlert('success', 'تم حفظ بيانات المرتجع بنجاح!', 'addReturnAlerts');
+                
+                // إعادة تعيين النموذج
+                this.reset();
+                document.getElementById('otherReasonContainer').style.display = 'none';
+                
+                // تعيين التاريخ والوقت الحاليين
+                setCurrentDateTime();
+                
+                // الانتقال إلى قسم عرض المرتجعات
+                showSection('viewReturns');
+            }
+        });
+        
+        // البحث في الأرشيف
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            searchArchivedReturns();
+        });
+        
+        // إعادة تعيين البحث
+        function resetSearch() {
+            document.getElementById('searchCustomer').value = '';
+            document.getElementById('fromDate').value = '';
+            document.getElementById('toDate').value = '';
+            
+            // إخفاء زر إعادة التعيين
+            document.getElementById('resetButton').style.display = 'none';
+            
+            // إزالة حالة البحث
+            isSearching = false;
+            document.getElementById('searchButton').classList.remove('searching');
+            
+            updateArchivedReturnsTable();
+        }
+        
+        // وظيفة البحث في الأرشيف
+        function searchArchivedReturns() {
+            const customer = document.getElementById('searchCustomer').value.trim().toLowerCase();
+            const fromDate = document.getElementById('fromDate').value;
+            const toDate = document.getElementById('toDate').value;
+            
+            // إذا لم يتم إدخال أي معايير بحث
+            if (!customer && !fromDate && !toDate) {
+                showAlert('error', 'يرجى إدخال معايير البحث', 'reportsAlerts');
+                return;
+            }
+            
+            let filteredData = allReturnsData;
+            
+            if (customer) {
+                filteredData = filteredData.filter(item => 
+                    item.customerName.toLowerCase().includes(customer)
+                );
+            }
+            
+            if (fromDate) {
+                filteredData = filteredData.filter(item => 
+                    item.returnDate >= fromDate
+                );
+            }
+            
+            if (toDate) {
+                filteredData = filteredData.filter(item => 
+                    item.returnDate <= toDate
+                );
+            }
+            
+            if (filteredData.length === 0) {
+                showAlert('error', 'لا توجد نتائج مطابقة لمعايير البحث', 'reportsAlerts');
+                return;
+            }
+            
+            // عرض زر إعادة التعيين
+            document.getElementById('resetButton').style.display = 'block';
+            
+            // تعيين حالة البحث وتغيير لون زر البحث
+            isSearching = true;
+            document.getElementById('searchButton').classList.add('searching');
+            
+            updateArchivedReturnsTable(filteredData);
+            showAlert('success', `تم العثور على ${filteredData.length} نتيجة`, 'reportsAlerts');
+        }
+        
+        // إظهار/إخفاء حقل السبب الآخر عند الحاجة
+        document.getElementById('reason').addEventListener('change', function() {
+            const otherReasonContainer = document.getElementById('otherReasonContainer');
+            if (this.value === 'آخر') {
+                otherReasonContainer.style.display = 'block';
+            } else {
+                otherReasonContainer.style.display = 'none';
+            }
+        });
+        
+        // دالة لتحديث جدول المرتجعات الحالية
+        function updateReturnsTable() {
+            const tableBody = document.querySelector('#returnsTable tbody');
+            tableBody.innerHTML = '';
+            
+            if (returnsData.length === 0) {
+                const row = tableBody.insertRow();
+                row.innerHTML = `<td colspan="7" class="text-center">لا توجد بيانات متاحة</td>`;
+                return;
+            }
+            
+            returnsData.forEach((returnItem, index) => {
+                const newRow = tableBody.insertRow();
+                
+                newRow.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${returnItem.customerName}</td>
+                    <td>${returnItem.quantity}</td>
+                    <td>${returnItem.reason}</td>
+                    <td>${returnItem.returnDate}</td>
+                    <td>${returnItem.returnTime}</td>
+                    <td class="no-print">
+                        <button onclick="deleteReturn('${returnItem.id}')" style="padding: 0.5rem; background: var(--error-color); margin: 0.125rem;">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                        <button onclick="editReturn('${returnItem.id}')" style="padding: 0.5rem; background: #FF9800; margin: 0.125rem;">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                    </td>
+                `;
+            });
+        }
+        
+        // دالة لتحديث جدول الأرشيف
+        function updateArchivedReturnsTable(data = null) {
+            const tableBody = document.querySelector('#archivedReturnsTable tbody');
+            tableBody.innerHTML = '';
+            
+            const displayData = data || allReturnsData;
+            
+            if (displayData.length === 0) {
+                const row = tableBody.insertRow();
+                row.innerHTML = `<td colspan="7" class="text-center">${isSearching ? 'لا توجد نتائج مطابقة' : 'لا توجد بيانات متاحة'}</td>`;
+                return;
+            }
+            
+            displayData.forEach((returnItem, index) => {
+                const newRow = tableBody.insertRow();
+                
+                newRow.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${returnItem.customerName}</td>
+                    <td>${returnItem.quantity}</td>
+                    <td>${returnItem.reason}</td>
+                    <td>${returnItem.returnDate}</td>
+                    <td>${returnItem.returnTime}</td>
+                    <td>${returnItem.notes || ''}</td>
+                `;
+            });
+        }
+        
+        // دالة لتحديث الإحصائيات
+        function updateStatistics() {
+            // إجمالي المرتجعات الحالية
+            document.getElementById('totalReturns').textContent = returnsData.length;
+            
+            // مرتجعات اليوم
+            const today = new Date().toISOString().split('T')[0];
+            const todayReturns = returnsData.filter(item => item.returnDate === today).length;
+            document.getElementById('todayReturns').textContent = todayReturns;
+            
+            // أكثر سبب تكراراً
+            if (returnsData.length > 0) {
+                const reasonCounts = {};
+                returnsData.forEach(item => {
+                    reasonCounts[item.reason] = (reasonCounts[item.reason] || 0) + 1;
+                });
+                
+                const topReason = Object.keys(reasonCounts).reduce((a, b) => 
+                    reasonCounts[a] > reasonCounts[b] ? a : b
+                );
+                
+                document.getElementById('topReason').textContent = topReason;
+                
+                // إجمالي الكمية
+                const totalQuantity = returnsData.reduce((sum, item) => sum + item.quantity, 0);
+                document.getElementById('totalQuantity').textContent = totalQuantity;
+            } else {
+                document.getElementById('topReason').textContent = '-';
+                document.getElementById('totalQuantity').textContent = '0';
+            }
+            
+            // إجمالي المرتجعات المحفوظة في الأرشيف
+            document.getElementById('totalArchivedReturns').textContent = allReturnsData.length;
+        }
+        
+        // دالة لحذف مرتجع (من العرض الحالي فقط)
+        function deleteReturn(id) {
+            if (confirm('هل أنت متأكد من حذف هذا المرتجع من العرض الحالي؟ البيانات ستظل محفوظة في الأرشيف.')) {
+                returnsData = returnsData.filter(item => item.id !== id);
+                
+                if (saveData()) {
+                    updateReturnsTable();
+                    updateStatistics();
+                    showAlert('success', 'تم حذف المرتجع من العرض الحالي', 'viewReturnsAlerts');
+                }
+            }
+        }
+        
+        // دالة لتعديل مرتجع
+        function editReturn(id) {
+            const returnItem = returnsData.find(item => item.id === id);
+            if (!returnItem) {
+                showAlert('error', 'لم يتم العثور على المرتجع', 'viewReturnsAlerts');
+                return;
+            }
+            
+            // تعبئة النموذج بالبيانات
+            document.getElementById('customerName').value = returnItem.customerName;
+            document.getElementById('quantity').value = returnItem.quantity;
+            
+            // تحديد السبب
+            const isOtherReason = !['تالف', 'غير مطابق للمواصفات', 'خطأ في الشحن', 'غير مرغوب فيه'].includes(returnItem.reason);
+            if (isOtherReason) {
+                document.getElementById('reason').value = 'آخر';
+                document.getElementById('otherReason').value = returnItem.reason;
+                document.getElementById('otherReasonContainer').style.display = 'block';
+            } else {
+                document.getElementById('reason').value = returnItem.reason;
+                document.getElementById('otherReasonContainer').style.display = 'none';
+            }
+            
+            document.getElementById('notes').value = returnItem.notes || '';
+            document.getElementById('returnDate').value = returnItem.returnDate;
+            document.getElementById('returnTime').value = returnItem.returnTime;
+            
+            // حذف العنصر القديم من العرض الحالي
+            returnsData = returnsData.filter(item => item.id !== id);
+            
+            // التمرير لأعلى النموذج
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            // الانتقال إلى قسم إضافة المرتجع
+            showSection('addReturn');
+            showAlert('info', 'يمكنك الآن تعديل بيانات المرتجع', 'addReturnAlerts');
+        }
+        
+        // دالة لتعيين التاريخ والوقت الحاليين
+        function setCurrentDateTime() {
+            const now = new Date();
+            const today = now.toISOString().substr(0, 10);
+            const time = now.toTimeString().substr(0, 5);
+            
+            document.getElementById('returnDate').value = today;
+            document.getElementById('returnTime').value = time;
+        }
+        
+        // دالة لإظهار وإخفاء الأقسام
+        function showSection(sectionId) {
+            // إخفاء جميع الأقسام
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+            });
+            
+            // إظهار القسم المطلوب
+            document.getElementById(sectionId).classList.add('active');
+            
+            // تحديث القائمة الجانبية
+            document.querySelectorAll('.sidebar-menu a').forEach(link => {
+                link.classList.remove('active');
+            });
+            
+            // تمييز العنصر النشط في القائمة الجانبية
+            const activeLink = document.querySelector(`.sidebar-menu a[onclick="showSection('${sectionId}')"]`);
+            if (activeLink) {
+                activeLink.classList.add('active');
+            }
+            
+            // إغلاق القائمة الجانبية على الجوال
+            document.getElementById('sidebar').classList.remove('active');
+            
+            // التمرير لأعلى الصفحة
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        // تبديل عرض لوحة التحكم الجانبية على الجوال
+        document.getElementById('menuToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+        });
+        
+        // إخفاء القائمة الجانبية عند النقر خارجها على الجوال
+        document.addEventListener('click', function(e) {
+            const sidebar = document.getElementById('sidebar');
+            const menuToggle = document.getElementById('menuToggle');
+            
+            if (window.innerWidth <= 768 && 
+                !sidebar.contains(e.target) && 
+                !menuToggle.contains(e.target) && 
+                sidebar.classList.contains('active')) {
+                sidebar.classList.remove('active');
+            }
+        });
+        
+        // تعطيل التمرير عند فتح القائمة الجانبية على الجوال
+        document.getElementById('sidebar').addEventListener('touchmove', function(e) {
+            if (window.innerWidth <= 768) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        // تهيئة النظام عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            // إخفاء جميع الأقسام ما عدا الرئيسية
+            document.querySelectorAll('.section').forEach(section => {
+                if (section.id !== 'home') {
+                    section.classList.remove('active');
+                }
+            });
+            
+            // إخفاء زر إعادة التعيين افتراضياً
+            document.getElementById('resetButton').style.display = 'none';
+            
+            // تعيين التركيز على حقل اسم المستخدم عند تحميل الصفحة
+            document.getElementById('username').focus();
+        });
+    </script>
+</body>
+</html>
